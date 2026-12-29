@@ -6,7 +6,134 @@
  * ==========================================================================
  */
 
+date_default_timezone_set('Europe/Istanbul');
+
+/**
+ * Vercel sunucusuz (serverless) çalıştığı için PHP'nin dosya tabanlı oturumları
+ * istekler arasında korunmaz. Oturum verisi bu yüzden sıkıştırılıp AES-256-GCM ile
+ * şifrelenerek (ve kurcalamaya karşı doğrulanarak) tarayıcı çerezlerinde saklanır.
+ */
+final class CerezOturumYoneticisi implements SessionHandlerInterface, SessionIdInterface, SessionUpdateTimestampHandlerInterface
+{
+    private const ONEK = 'ess_oturum_';
+    private const PARCA_BOYUTU = 3800;
+    private const MAKS_PARCA = 6;
+
+    private string $anahtar;
+    private string $okunanVeri = '';
+
+    public function __construct(string $gizliAnahtar)
+    {
+        $this->anahtar = hash('sha256', $gizliAnahtar, true);
+    }
+
+    public function open(string $path, string $name): bool { return true; }
+    public function close(): bool { return true; }
+    public function gc(int $max_lifetime): int|false { return 0; }
+    public function create_sid(): string { return bin2hex(random_bytes(16)); }
+    public function validateId(string $id): bool { return true; }
+    public function updateTimestamp(string $id, string $data): bool { return true; }
+
+    public function read(string $id): string|false
+    {
+        $paket = '';
+        for ($i = 0; $i < self::MAKS_PARCA && isset($_COOKIE[self::ONEK . $i]); $i++) {
+            $paket .= $_COOKIE[self::ONEK . $i];
+        }
+        $this->okunanVeri = $this->coz($paket);
+        return $this->okunanVeri;
+    }
+
+    public function write(string $id, string $data): bool
+    {
+        if ($data === $this->okunanVeri) {
+            return true;
+        }
+        $parcalar = str_split($this->sifrele($data), self::PARCA_BOYUTU);
+        if (count($parcalar) > self::MAKS_PARCA) {
+            error_log('ESS: oturum verisi çerez sınırını aştı, kaydedilmedi.');
+            return false;
+        }
+        foreach ($parcalar as $i => $parca) {
+            $this->cerezYaz(self::ONEK . $i, $parca);
+        }
+        $this->fazlaParcalariSil(count($parcalar));
+        return true;
+    }
+
+    public function destroy(string $id): bool
+    {
+        $this->fazlaParcalariSil(0);
+        return true;
+    }
+
+    private function sifrele(string $veri): string
+    {
+        $iv = random_bytes(12);
+        $etiket = '';
+        $sifreli = openssl_encrypt(gzdeflate($veri, 9), 'aes-256-gcm', $this->anahtar, OPENSSL_RAW_DATA, $iv, $etiket);
+        return rtrim(strtr(base64_encode($iv . $etiket . $sifreli), '+/', '-_'), '=');
+    }
+
+    private function coz(string $paket): string
+    {
+        if ($paket === '') {
+            return '';
+        }
+        $ham = base64_decode(strtr($paket, '-_', '+/'), true);
+        if ($ham === false || strlen($ham) < 29) {
+            return '';
+        }
+        $acik = openssl_decrypt(substr($ham, 28), 'aes-256-gcm', $this->anahtar, OPENSSL_RAW_DATA, substr($ham, 0, 12), substr($ham, 12, 16));
+        if ($acik === false) {
+            return '';
+        }
+        $veri = @gzinflate($acik);
+        return $veri === false ? '' : $veri;
+    }
+
+    private function fazlaParcalariSil(int $baslangic): void
+    {
+        for ($i = $baslangic; $i < self::MAKS_PARCA; $i++) {
+            if (isset($_COOKIE[self::ONEK . $i])) {
+                $this->cerezYaz(self::ONEK . $i, '', time() - 3600);
+            }
+        }
+    }
+
+    private function cerezYaz(string $ad, string $deger, int $bitis = 0): void
+    {
+        $https = (($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+        setcookie($ad, $deger, [
+            'expires' => $bitis,
+            'path' => '/',
+            'secure' => $https,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    }
+}
+
+$oturum_gizli_anahtar = getenv('SESSION_SECRET') ?: ($_ENV['SESSION_SECRET'] ?? ($_SERVER['SESSION_SECRET'] ?? ''));
+if (strlen($oturum_gizli_anahtar) < 32) {
+    http_response_code(500);
+    exit('Sunucu yapılandırması eksik: SESSION_SECRET ortam değişkeni tanımlanmalıdır.');
+}
+
+ob_start();
+ini_set('session.use_cookies', '0');
+ini_set('session.use_only_cookies', '0');
+ini_set('session.use_trans_sid', '0');
+session_set_save_handler(new CerezOturumYoneticisi($oturum_gizli_anahtar), false);
+register_shutdown_function(static function (): void {
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
+});
+
 session_start();
+
 
 if (!isset($_SESSION['oturum_acik'])) { $_SESSION['oturum_acik'] = false; }
 if (!isset($_SESSION['aktif_kullanici'])) { $_SESSION['aktif_kullanici'] = ''; }
@@ -111,6 +238,7 @@ function sistemLogEkle($islem_tipi, $detay) {
         "detay" => $detay,
         "zaman" => date("Y-m-d H:i:s")
     ]);
+    $_SESSION['islem_loglari'] = array_slice($_SESSION['islem_loglari'], 0, 50);
 }
 
 // 1. GİRİŞ İŞLEMİ (Dinamik Kullanıcı Kontrolü)
