@@ -122,8 +122,9 @@ if (strlen($oturum_gizli_anahtar) < 32) {
 }
 
 ob_start();
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
 ini_set('session.use_cookies', '0');
-ini_set('session.use_only_cookies', '0');
 ini_set('session.use_trans_sid', '0');
 session_set_save_handler(new CerezOturumYoneticisi($oturum_gizli_anahtar), false);
 register_shutdown_function(static function (): void {
