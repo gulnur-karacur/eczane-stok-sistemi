@@ -1,0 +1,40 @@
+==========================================================================
+ESS - ECZANE STOK OTOMASYON SİSTEMİ (VERİTABANI BAĞLANTILI SÜRÜM)
+==========================================================================
+
+ÖNEMLİ NOT:
+Orijinal proje kodlarınız "eczane_kodlari.php" dosyası içerisinde
+TEK BİR HARF, SATIR VEYA BOŞLUK BİLE DEĞİŞTİRİLMEDEN %100 birebir korunmuştur!
+
+--------------------------------------------------------------------------
+HIZLI GİRİŞ KISAYOLLARI (KLASÖRDEN ÇİFT TIKLAYARAK AÇABİLİRSİNİZ)
+--------------------------------------------------------------------------
+- BASLAT.bat                     -> MySQL kapalıysa otomatik başlatır ve uygulamayı açar
+- PHPMYADMIN_VERITABANI_AC.bat   -> MySQL kapalıysa otomatik başlatır ve phpMyAdmin'i açar
+- HIZLI_ERISIM_LINKLERI.html     -> Tüm linklerin buton olarak yer aldığı hızlı giriş ekranı
+- 1_Uygulamayi_Ac.url            -> http://localhost/ESS_Eczane_Otomasyonu/
+- 2_phpMyAdmin_Veritabani.url    -> http://localhost/phpmyadmin/index.php?route=/database/structure&db=ess_eczane_db
+- 3_Veritabani_Baglanti_Durumu.url -> http://localhost/ESS_Eczane_Otomasyonu/veritabani.php
+
+--------------------------------------------------------------------------
+DOĞRUDAN TARAYICI ADRESLERİ
+--------------------------------------------------------------------------
+1. Uygulama (Apache Port 80)   : http://localhost/ESS_Eczane_Otomasyonu/
+2. Uygulama (WampServer 8080)  : http://localhost:8080/ESS_Eczane_Otomasyonu/
+3. phpMyAdmin (ess_eczane_db)  : http://localhost/phpmyadmin/index.php?route=/database/structure&db=ess_eczane_db
+4. Veritabanı Bağlantı Kontrol : http://localhost/ESS_Eczane_Otomasyonu/veritabani.php
+
+--------------------------------------------------------------------------
+PORT YAPILANDIRMASI (ÇAKIŞMASIZ)
+--------------------------------------------------------------------------
+- XAMPP Apache      : Port 80
+- WampServer Apache : Port 8080
+- MySQL 9.7.4       : Port 3306 (Ana Veritabanı: ess_eczane_db)
+- WampServer MariaDB: Port 3308
+
+--------------------------------------------------------------------------
+VARSAYILAN GİRİŞ BİLGİLERİ
+--------------------------------------------------------------------------
+- Kullanıcı Adı: admin   | Şifre: 1234
+- Kullanıcı Adı: eczaci  | Şifre: 5678
+==========================================================================

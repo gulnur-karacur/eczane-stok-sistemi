@@ -431,3 +431,11 @@ FodyWeavers.xsd
 # Vercel
 .vercel
 .env*.local
+# ESS Yerel SQLite Yedek Veritabani ve Log Dosyalari
+veritabani/*.sqlite
+veritabani/*.sqlite-wal
+veritabani/*.sqlite-shm
+veritabani/
+*.log
+Thumbs.db
+.DS_Store
